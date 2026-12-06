@@ -3094,7 +3094,7 @@ fun _fingerprint(content: str) -> str {
     while i < 8 {
         let d = h % 16
         out = digits.substring(d, d + 1).concat(out)
-        h = h / 16
+        h = h div 16
         i += 1
     }
     return out

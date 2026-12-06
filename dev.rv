@@ -165,7 +165,10 @@ fun serve(dir: str, port: int, state: Reloader) {
     app.get("/:a/:b/:c/:d", handler)
     app.get("/:a/:b/:c/:d/:e", handler)
     println("raven-web dev server on http://localhost:".concat(port.to_string()))
-    app.listen("127.0.0.1:".concat(port.to_string()))
+    match app.listen(port) {
+        case Ok(_) {}
+        case Err(e) { println("raven-web: could not start the dev server: ".concat(e.message)) }
+    }
 }
 
 // Rewrite Windows separators to forward slashes so path checks see one shape.
