@@ -480,11 +480,11 @@ fun _dangerous_tag(tag: str) -> bool {
 }
 
 fun _valid_tag(tag: str) -> bool {
-    if tag.length() == 0 or not _ascii_letter(tag.byte_at(0)) {
+    if tag.byte_len() == 0 or not _ascii_letter(tag.byte_at(0)) {
         return false
     }
     var i = 1
-    while i < tag.length() {
+    while i < tag.byte_len() {
         if not _name_char(tag.byte_at(i)) {
             return false
         }
@@ -509,11 +509,11 @@ fun _executable_attr(name: str) -> bool {
 // A DOM key name: letters and digits only ("Escape", "Enter", "ArrowDown",
 // "a", "Space"). Long enough for every named key, short enough to be a name.
 fun _valid_key_name(value: str) -> bool {
-    if value.length() == 0 or value.length() > 20 {
+    if value.byte_len() == 0 or value.byte_len() > 20 {
         return false
     }
     var i = 0
-    while i < value.length() {
+    while i < value.byte_len() {
         let b = value.byte_at(i)
         if not _ascii_letter(b) and not (b >= 48 and b <= 57) {
             return false
@@ -524,11 +524,11 @@ fun _valid_key_name(value: str) -> bool {
 }
 
 fun _valid_attr_name(name: str) -> bool {
-    if name.length() == 0 or not _ascii_letter(name.byte_at(0)) {
+    if name.byte_len() == 0 or not _ascii_letter(name.byte_at(0)) {
         return false
     }
     var i = 1
-    while i < name.length() {
+    while i < name.byte_len() {
         let b = name.byte_at(i)
         if not _name_char(b) and b != 58 {
             return false
@@ -1401,10 +1401,10 @@ impl Node {
 fun _strip_url_noise(value: str) -> str {
     var out = ""
     var i = 0
-    while i < value.length() {
+    while i < value.byte_len() {
         let b = value.byte_at(i)
         if b > 32 and b != 127 {
-            out = out.concat(value.substring(i, i + 1))
+            out = out.concat(value.byte_slice(i, i + 1))
         }
         i += 1
     }
@@ -1414,11 +1414,11 @@ fun _strip_url_noise(value: str) -> str {
 // True when the value begins with a URL scheme (^[a-z][a-z0-9+-.]*:). A path
 // like "a/b:c" is not a scheme, because the slash ends the run first.
 fun _has_scheme(value: str) -> bool {
-    if value.length() == 0 or not _ascii_letter(value.byte_at(0)) {
+    if value.byte_len() == 0 or not _ascii_letter(value.byte_at(0)) {
         return false
     }
     var i = 1
-    while i < value.length() {
+    while i < value.byte_len() {
         let b = value.byte_at(i)
         if b == 58 {
             return true
@@ -1585,17 +1585,17 @@ fun _css_safe_text(value: str) -> bool {
 }
 
 fun _valid_css_property(property: str) -> bool {
-    if property.length() == 0 {
+    if property.byte_len() == 0 {
         return false
     }
     var i = 0
     if property.starts_with("--") {
         i = 2
     }
-    if i == property.length() {
+    if i == property.byte_len() {
         return false
     }
-    while i < property.length() {
+    while i < property.byte_len() {
         let b = property.byte_at(i)
         if not _ascii_letter(b) and not (b >= 48 and b <= 57) and b != 45 {
             return false
@@ -1744,16 +1744,16 @@ class StaticFile {
 
 fun _valid_static_path(path: str) -> bool {
     let clean = path.trim()
-    if clean.length() == 0 or clean.starts_with("/") {
+    if clean.byte_len() == 0 or clean.starts_with("/") {
         return false
     }
     let parts = clean.split("/")
     for part in parts {
-        if part.length() == 0 or part == "." or part == ".." {
+        if part.byte_len() == 0 or part == "." or part == ".." {
             return false
         }
         var i = 0
-        while i < part.length() {
+        while i < part.byte_len() {
             let b = part.byte_at(i)
             if b < 32 or b == 34 or b == 58 or b == 60 or b == 62 or b == 92 {
                 return false
@@ -1887,11 +1887,11 @@ fun _warn_effect(warnings: list[str], method: str, reason: str, value: str) {
 }
 
 fun _valid_class_token(value: str) -> bool {
-    if value.length() == 0 {
+    if value.byte_len() == 0 {
         return false
     }
     var i = 0
-    while i < value.length() {
+    while i < value.byte_len() {
         let b = value.byte_at(i)
         if b == 32 or b == 9 or b == 10 or b == 13 {
             return false
@@ -3107,24 +3107,24 @@ fun _fingerprint(content: str) -> str {
 fun _minify_css(css: str) -> str {
     var out = ""
     var i = 0
-    let n = css.length()
+    let n = css.byte_len()
     var quote = 0
     var pending = false
     while i < n {
         let b = css.byte_at(i)
         if quote != 0 {
-            out = out.concat(css.substring(i, i + 1))
+            out = out.concat(css.byte_slice(i, i + 1))
             if b == quote {
                 quote = 0
             }
             i += 1
         } else if b == 34 or b == 39 {
-            if pending and out.length() > 0 {
+            if pending and out.byte_len() > 0 {
                 out = out.concat(" ")
             }
             pending = false
             quote = b
-            out = out.concat(css.substring(i, i + 1))
+            out = out.concat(css.byte_slice(i, i + 1))
             i += 1
         } else if b == 47 and i + 1 < n and css.byte_at(i + 1) == 42 {
             i += 2
@@ -3137,18 +3137,18 @@ fun _minify_css(css: str) -> str {
             i += 1
         } else {
             let eats_before = b == 123 or b == 125 or b == 59 or b == 44 or b == 62
-            if pending and not eats_before and out.length() > 0 {
-                let last = out.byte_at(out.length() - 1)
+            if pending and not eats_before and out.byte_len() > 0 {
+                let last = out.byte_at(out.byte_len() - 1)
                 let eats_after = last == 123 or last == 125 or last == 59 or last == 44 or last == 62 or last == 58
                 if not eats_after {
                     out = out.concat(" ")
                 }
             }
             pending = false
-            if b == 125 and out.length() > 0 and out.byte_at(out.length() - 1) == 59 {
-                out = out.substring(0, out.length() - 1)
+            if b == 125 and out.byte_len() > 0 and out.byte_at(out.byte_len() - 1) == 59 {
+                out = out.byte_slice(0, out.byte_len() - 1)
             }
-            out = out.concat(css.substring(i, i + 1))
+            out = out.concat(css.byte_slice(i, i + 1))
             i += 1
         }
     }
@@ -3183,11 +3183,11 @@ fun _remove_stale_assets(dir: str, prefix: str, suffix: str, current: str) {
 }
 
 fun _valid_language(value: str) -> bool {
-    if value.length() == 0 or not _ascii_letter(value.byte_at(0)) {
+    if value.byte_len() == 0 or not _ascii_letter(value.byte_at(0)) {
         return false
     }
     var i = 1
-    while i < value.length() {
+    while i < value.byte_len() {
         let b = value.byte_at(i)
         if not _ascii_letter(b) and not (b >= 48 and b <= 57) and b != 45 {
             return false
@@ -3926,11 +3926,11 @@ fun _join_url(base: str, path: str) -> str {
 // A W3C sitemap date: digits and hyphens shaped like 2026-07-16 (a full
 // datetime also passes: digits, hyphens, colons, T, Z, plus, dot).
 fun _valid_w3c_date(value: str) -> bool {
-    if value.length() < 10 {
+    if value.byte_len() < 10 {
         return false
     }
     var i = 0
-    while i < value.length() {
+    while i < value.byte_len() {
         let b = value.byte_at(i)
         let ok = (b >= 48 and b <= 57) or b == 45 or b == 58 or b == 84 or b == 90 or b == 43 or b == 46
         if not ok {
@@ -4243,11 +4243,11 @@ class Theme {
 }
 
 fun _valid_token_name(name: str) -> bool {
-    if name.length() == 0 or not _ascii_letter(name.byte_at(0)) {
+    if name.byte_len() == 0 or not _ascii_letter(name.byte_at(0)) {
         return false
     }
     var i = 1
-    while i < name.length() {
+    while i < name.byte_len() {
         let b = name.byte_at(i)
         if not _ascii_letter(b) and not (b >= 48 and b <= 57) and b != 45 {
             return false
@@ -4356,8 +4356,8 @@ impl Document {
 
 fun _strip_value_quotes(value: str) -> str {
     let v = value.trim()
-    if v.length() >= 2 and v.byte_at(0) == 34 and v.byte_at(v.length() - 1) == 34 {
-        return v.substring(1, v.length() - 1)
+    if v.byte_len() >= 2 and v.byte_at(0) == 34 and v.byte_at(v.byte_len() - 1) == 34 {
+        return v.byte_slice(1, v.byte_len() - 1)
     }
     return v
 }
@@ -4494,11 +4494,11 @@ fun markdown(source: str) -> Node {
 }
 
 fun _md_all(text: str, b: int) -> bool {
-    if text.length() == 0 {
+    if text.byte_len() == 0 {
         return false
     }
     var i = 0
-    while i < text.length() {
+    while i < text.byte_len() {
         if text.byte_at(i) != b {
             return false
         }
@@ -4509,7 +4509,7 @@ fun _md_all(text: str, b: int) -> bool {
 
 fun _md_is_fence(line: str) -> bool {
     let t = line.trim()
-    return t.length() >= 3 and t.byte_at(0) == 96 and t.byte_at(1) == 96 and t.byte_at(2) == 96
+    return t.byte_len() >= 3 and t.byte_at(0) == 96 and t.byte_at(1) == 96 and t.byte_at(2) == 96
 }
 
 fun _md_is_bullet(line: str) -> bool {
@@ -4518,10 +4518,10 @@ fun _md_is_bullet(line: str) -> bool {
 
 fun _md_ordered_marker(line: str) -> int {
     var i = 0
-    while i < line.length() and line.byte_at(i) >= 48 and line.byte_at(i) <= 57 {
+    while i < line.byte_len() and line.byte_at(i) >= 48 and line.byte_at(i) <= 57 {
         i += 1
     }
-    if i == 0 or i + 1 >= line.length() {
+    if i == 0 or i + 1 >= line.byte_len() {
         return -1
     }
     if line.byte_at(i) == 46 and line.byte_at(i + 1) == 32 {
@@ -4532,10 +4532,10 @@ fun _md_ordered_marker(line: str) -> int {
 
 fun _md_heading_level(line: str) -> int {
     var i = 0
-    while i < line.length() and line.byte_at(i) == 35 {
+    while i < line.byte_len() and line.byte_at(i) == 35 {
         i += 1
     }
-    if i >= 1 and i <= 6 and i < line.length() and line.byte_at(i) == 32 {
+    if i >= 1 and i <= 6 and i < line.byte_len() and line.byte_at(i) == 32 {
         return i
     }
     return 0
@@ -4656,7 +4656,7 @@ fun _md_block(out: Node, lines: list[str], i: int) -> int {
 
 fun _md_find_byte(text: str, b: int, from: int) -> int {
     var i = from
-    while i < text.length() {
+    while i < text.byte_len() {
         if text.byte_at(i) == b {
             return i
         }
@@ -4667,7 +4667,7 @@ fun _md_find_byte(text: str, b: int, from: int) -> int {
 
 fun _md_find_double_star(text: str, from: int) -> int {
     var i = from
-    while i + 1 < text.length() {
+    while i + 1 < text.byte_len() {
         if text.byte_at(i) == 42 and text.byte_at(i + 1) == 42 {
             return i
         }
@@ -4693,7 +4693,7 @@ class MdLink {
 
 fun _md_link_at(text: str, open: int) -> MdLink {
     let close = _md_find_byte(text, 93, open + 1)
-    if close < 0 or close + 1 >= text.length() or text.byte_at(close + 1) != 40 {
+    if close < 0 or close + 1 >= text.byte_len() or text.byte_at(close + 1) != 40 {
         return MdLink(ok: false, label: "", url: "", next: open)
     }
     let finish = _md_find_byte(text, 41, close + 2)
@@ -4702,8 +4702,8 @@ fun _md_link_at(text: str, open: int) -> MdLink {
     }
     return MdLink(
         ok: true,
-        label: text.substring(open + 1, close),
-        url: text.substring(close + 2, finish).trim(),
+        label: text.byte_slice(open + 1, close),
+        url: text.byte_slice(close + 2, finish).trim(),
         next: finish + 1,
     )
 }
@@ -4714,11 +4714,11 @@ fun _md_link_at(text: str, open: int) -> MdLink {
 fun _md_inline(target: Node, text: str) {
     var buf = ""
     var i = 0
-    let n = text.length()
+    let n = text.byte_len()
     while i < n {
         let b = text.byte_at(i)
         if b == 92 and i + 1 < n {
-            buf = buf.concat(text.substring(i + 1, i + 2))
+            buf = buf.concat(text.byte_slice(i + 1, i + 2))
             i += 2
         } else if b == 96 {
             let close = _md_find_byte(text, 96, i + 1)
@@ -4727,7 +4727,7 @@ fun _md_inline(target: Node, text: str) {
                 i += 1
             } else {
                 buf = _md_flush(target, buf)
-                let _ = target.child(Node.code().child_text(text.substring(i + 1, close)))
+                let _ = target.child(Node.code().child_text(text.byte_slice(i + 1, close)))
                 i = close + 1
             }
         } else if b == 42 and i + 1 < n and text.byte_at(i + 1) == 42 {
@@ -4738,7 +4738,7 @@ fun _md_inline(target: Node, text: str) {
             } else {
                 buf = _md_flush(target, buf)
                 let strong = Node.strong()
-                _md_inline(strong, text.substring(i + 2, close))
+                _md_inline(strong, text.byte_slice(i + 2, close))
                 let _ = target.child(strong)
                 i = close + 2
             }
@@ -4750,7 +4750,7 @@ fun _md_inline(target: Node, text: str) {
             } else {
                 buf = _md_flush(target, buf)
                 let em = Node.em()
-                _md_inline(em, text.substring(i + 1, close))
+                _md_inline(em, text.byte_slice(i + 1, close))
                 let _ = target.child(em)
                 i = close + 1
             }
@@ -4777,7 +4777,7 @@ fun _md_inline(target: Node, text: str) {
                 i += 1
             }
         } else {
-            buf = buf.concat(text.substring(i, i + 1))
+            buf = buf.concat(text.byte_slice(i, i + 1))
             i += 1
         }
     }
@@ -5139,7 +5139,7 @@ fun _hl_span(code: Node, cls: str, text: str) {
 fun _highlight_into(code: Node, source: str, cfg: HlConfig) {
     var buf = ""
     var i = 0
-    let n = source.length()
+    let n = source.byte_len()
     while i < n {
         let b = source.byte_at(i)
         if cfg.block and b == 47 and i + 1 < n and source.byte_at(i + 1) == 42 {
@@ -5156,7 +5156,7 @@ fun _highlight_into(code: Node, source: str, cfg: HlConfig) {
             if i > n {
                 i = n
             }
-            _hl_span(code, "tok-com", source.substring(start, i))
+            _hl_span(code, "tok-com", source.byte_slice(start, i))
         } else if (cfg.slash and b == 47 and i + 1 < n and source.byte_at(i + 1) == 47) or (cfg.hash and b == 35) {
             if buf != "" {
                 let _ = code.child_text(buf)
@@ -5166,7 +5166,7 @@ fun _highlight_into(code: Node, source: str, cfg: HlConfig) {
             while i < n and source.byte_at(i) != 10 {
                 i += 1
             }
-            _hl_span(code, "tok-com", source.substring(start, i))
+            _hl_span(code, "tok-com", source.byte_slice(start, i))
         } else if b == 34 or b == 39 or (cfg.backtick and b == 96) {
             if buf != "" {
                 let _ = code.child_text(buf)
@@ -5185,7 +5185,7 @@ fun _highlight_into(code: Node, source: str, cfg: HlConfig) {
             if i > n {
                 i = n
             }
-            _hl_span(code, "tok-str", source.substring(start, i))
+            _hl_span(code, "tok-str", source.byte_slice(start, i))
         } else if b >= 48 and b <= 57 and not (i > 0 and _hl_word_char(source.byte_at(i - 1))) {
             if buf != "" {
                 let _ = code.child_text(buf)
@@ -5199,13 +5199,13 @@ fun _highlight_into(code: Node, source: str, cfg: HlConfig) {
             ) == 120) {
                 i += 1
             }
-            _hl_span(code, "tok-num", source.substring(start, i))
+            _hl_span(code, "tok-num", source.byte_slice(start, i))
         } else if _ascii_letter(b) or b == 95 {
             let start = i
             while i < n and _hl_word_char(source.byte_at(i)) {
                 i += 1
             }
-            let word = source.substring(start, i)
+            let word = source.byte_slice(start, i)
             if _hl_is_keyword(word, cfg.keywords) {
                 if buf != "" {
                     let _ = code.child_text(buf)
@@ -5216,7 +5216,7 @@ fun _highlight_into(code: Node, source: str, cfg: HlConfig) {
                 buf = buf.concat(word)
             }
         } else {
-            buf = buf.concat(source.substring(i, i + 1))
+            buf = buf.concat(source.byte_slice(i, i + 1))
             i += 1
         }
     }
@@ -5363,10 +5363,10 @@ fun _md_slug(text: str) -> str {
     var out = ""
     var prev_dash = true
     var i = 0
-    while i < plain.length() {
+    while i < plain.byte_len() {
         let b = plain.byte_at(i)
         if (b >= 97 and b <= 122) or (b >= 48 and b <= 57) {
-            out = out.concat(plain.substring(i, i + 1))
+            out = out.concat(plain.byte_slice(i, i + 1))
             prev_dash = false
         } else if b == 32 or b == 45 or b == 95 {
             if not prev_dash {
@@ -5377,7 +5377,7 @@ fun _md_slug(text: str) -> str {
         i += 1
     }
     while out.ends_with("-") {
-        out = out.substring(0, out.length() - 1)
+        out = out.byte_slice(0, out.byte_len() - 1)
     }
     return out
 }
@@ -5387,11 +5387,11 @@ fun _md_slug(text: str) -> str {
 fun _md_strip(text: str) -> str {
     var out = ""
     var i = 0
-    let n = text.length()
+    let n = text.byte_len()
     while i < n {
         let b = text.byte_at(i)
         if b == 92 and i + 1 < n {
-            out = out.concat(text.substring(i + 1, i + 2))
+            out = out.concat(text.byte_slice(i + 1, i + 2))
             i += 2
         } else if b == 96 or b == 42 or b == 95 {
             i += 1
@@ -5412,7 +5412,7 @@ fun _md_strip(text: str) -> str {
                 i += 1
             }
         } else {
-            out = out.concat(text.substring(i, i + 1))
+            out = out.concat(text.byte_slice(i, i + 1))
             i += 1
         }
     }

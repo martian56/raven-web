@@ -1435,3 +1435,17 @@ fun test_on_submit_always_prevents_the_native_submit() {
     let html = Node.form().on_submit(Behavior.new().fetch(request("POST", "/login"))).render()
     assert_true(html.contains("&quot;p&quot;:1") or html.contains("\"p\":1"))
 }
+
+fun test_non_ascii_text_survives_markdown_highlight_and_css() {
+    let md = markdown("# Café\n\nüber **straße** `日本` [リンク](/ja) → ok").render()
+    assert_true(md.contains("Café</h1>"))
+    assert_true(md.contains("über <strong>straße</strong> <code>日本</code>"))
+    assert_true(md.contains(">リンク</a> → ok"))
+    let code = highlight("let s = \"héllo\" // naïve\nlet n = 1", "raven").render()
+    assert_true(code.contains("héllo"))
+    assert_true(code.contains("naïve"))
+    let css = Page.new("T", Node.div()).with_styles(
+        Stylesheet.new().raw("a::after { content: \"→ é\"; }"),
+    ).optimize().css()
+    assert_true(css.contains("content: \"→ é\""))
+}

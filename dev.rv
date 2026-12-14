@@ -177,11 +177,11 @@ fun serve(dir: str, port: int, state: Reloader) {
 fun _slashes(path: str) -> str {
     var out = ""
     var i = 0
-    while i < path.length() {
+    while i < path.byte_len() {
         if path.byte_at(i) == 92 {
             out = out.concat("/")
         } else {
-            out = out.concat(path.substring(i, i + 1))
+            out = out.concat(path.byte_slice(i, i + 1))
         }
         i += 1
     }
@@ -527,10 +527,10 @@ fun package_name_from(toml: str) -> Option[str] {
 fun _name_token(value: str) -> str {
     var out = ""
     var i = 0
-    while i < value.length() {
+    while i < value.byte_len() {
         let b = value.byte_at(i)
         if (b >= 48 and b <= 57) or (b >= 65 and b <= 90) or (b >= 97 and b <= 122) or b == 45 or b == 95 or b == 46 {
-            out = out.concat(value.substring(i, i + 1))
+            out = out.concat(value.byte_slice(i, i + 1))
         }
         i += 1
     }
