@@ -17,7 +17,7 @@ Add the latest release to `rv.toml`:
 
 ```toml
 [dependencies]
-"github.com/martian56/raven-web" = "v0.23.0"
+"github.com/martian56/raven-web" = "v0.24.0"
 ```
 
 Raven Web needs Raven 3.11.0 or newer and is tested on Linux and Windows.
