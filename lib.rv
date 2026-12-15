@@ -4355,7 +4355,7 @@ impl Document {
 }
 
 fun _strip_value_quotes(value: str) -> str {
-    let v = value.trim()
+    let v = _md_trim(value)
     if v.byte_len() >= 2 and v.byte_at(0) == 34 and v.byte_at(v.byte_len() - 1) == 34 {
         return v.byte_slice(1, v.byte_len() - 1)
     }
@@ -4368,15 +4368,15 @@ fun _strip_value_quotes(value: str) -> str {
 fun parse_document(source: str) -> Document {
     let meta: dict[str, str] = Map.new()
     let lines = source.split("\n")
-    if lines.len() == 0 or lines.get(0).trim() != "---" {
+    if lines.len() == 0 or _md_trim(lines.get(0)) != "---" {
         return Document(slug: "", path: "", meta: meta, body: source)
     }
     var i = 1
-    while i < lines.len() and lines.get(i).trim() != "---" {
+    while i < lines.len() and _md_trim(lines.get(i)) != "---" {
         let line = lines.get(i)
         let sep = line.index_of(":")
         if sep > 0 {
-            let key = line.substring(0, sep).trim()
+            let key = _md_trim(line.substring(0, sep))
             let value = _strip_value_quotes(line.substring(sep + 1, line.length()))
             if key != "" {
                 meta.set(key, value)
@@ -4507,8 +4507,22 @@ fun _md_all(text: str, b: int) -> bool {
     return true
 }
 
+// Markdown and frontmatter strip ASCII whitespace only; U+00A0 and other
+// Unicode spaces are text.
+fun _md_trim(s: str) -> str {
+    var a = 0
+    var b = s.byte_len()
+    while a < b and (s.byte_at(a) == 32 or (s.byte_at(a) >= 9 and s.byte_at(a) <= 13)) {
+        a += 1
+    }
+    while b > a and (s.byte_at(b - 1) == 32 or (s.byte_at(b - 1) >= 9 and s.byte_at(b - 1) <= 13)) {
+        b -= 1
+    }
+    return s.byte_slice(a, b)
+}
+
 fun _md_is_fence(line: str) -> bool {
-    let t = line.trim()
+    let t = _md_trim(line)
     return t.byte_len() >= 3 and t.byte_at(0) == 96 and t.byte_at(1) == 96 and t.byte_at(2) == 96
 }
 
@@ -4545,13 +4559,13 @@ fun _md_heading_level(line: str) -> int {
 // index. Always advances.
 fun _md_block(out: Node, lines: list[str], i: int) -> int {
     let line = lines.get(i)
-    let t = line.trim()
+    let t = _md_trim(line)
     if t == "" {
         return i + 1
     }
     let level = _md_heading_level(t)
     if level > 0 {
-        let raw = t.substring(level + 1, t.length()).trim()
+        let raw = _md_trim(t.substring(level + 1, t.length()))
         let h = Node.new("h".concat(level.to_string()))
         // A slug id lets in-page anchors and a table of contents point at the
         // heading. Empty slugs (a heading of only punctuation) are skipped.
@@ -4564,7 +4578,7 @@ fun _md_block(out: Node, lines: list[str], i: int) -> int {
         return i + 1
     }
     if _md_is_fence(line) {
-        let info = line.trim().substring(3, line.trim().length()).trim()
+        let info = _md_trim(_md_trim(line).substring(3, _md_trim(line).length()))
         var body = ""
         var j = i + 1
         while j < lines.len() and not _md_is_fence(lines.get(j)) {
@@ -4591,8 +4605,8 @@ fun _md_block(out: Node, lines: list[str], i: int) -> int {
     if t.starts_with(">") {
         var inner = ""
         var j = i
-        while j < lines.len() and lines.get(j).trim().starts_with(">") {
-            var stripped = lines.get(j).trim().substring(1, lines.get(j).trim().length())
+        while j < lines.len() and _md_trim(lines.get(j)).starts_with(">") {
+            var stripped = _md_trim(lines.get(j)).substring(1, _md_trim(lines.get(j)).length())
             if stripped.starts_with(" ") {
                 stripped = stripped.substring(1, stripped.length())
             }
@@ -4610,7 +4624,7 @@ fun _md_block(out: Node, lines: list[str], i: int) -> int {
         var j = i
         while j < lines.len() and _md_is_bullet(lines.get(j)) {
             let item = Node.li()
-            _md_inline(item, lines.get(j).substring(2, lines.get(j).length()).trim())
+            _md_inline(item, _md_trim(lines.get(j).substring(2, lines.get(j).length())))
             let _ = list.child(item)
             j += 1
         }
@@ -4623,7 +4637,7 @@ fun _md_block(out: Node, lines: list[str], i: int) -> int {
         while j < lines.len() and _md_ordered_marker(lines.get(j)) > 0 {
             let start = _md_ordered_marker(lines.get(j))
             let item = Node.li()
-            _md_inline(item, lines.get(j).substring(start, lines.get(j).length()).trim())
+            _md_inline(item, _md_trim(lines.get(j).substring(start, lines.get(j).length())))
             let _ = list.child(item)
             j += 1
         }
@@ -4635,7 +4649,7 @@ fun _md_block(out: Node, lines: list[str], i: int) -> int {
     var j = i + 1
     while j < lines.len() {
         let peek = lines.get(j)
-        let pt = peek.trim()
+        let pt = _md_trim(peek)
         let plain = pt != "" and _md_heading_level(pt) == 0 and not _md_is_fence(peek) and not _md_is_bullet(
             peek,
         ) and _md_ordered_marker(peek) < 0 and not pt.starts_with(">") and not _md_all(pt, 45) and not _md_all(
@@ -4703,7 +4717,7 @@ fun _md_link_at(text: str, open: int) -> MdLink {
     return MdLink(
         ok: true,
         label: text.byte_slice(open + 1, close),
-        url: text.byte_slice(close + 2, finish).trim(),
+        url: _md_trim(text.byte_slice(close + 2, finish)),
         next: finish + 1,
     )
 }
@@ -5431,10 +5445,10 @@ fun headings(source: str) -> list[Heading] {
         if _md_is_fence(line) {
             in_fence = not in_fence
         } else if not in_fence {
-            let t = line.trim()
+            let t = _md_trim(line)
             let level = _md_heading_level(t)
             if level > 0 {
-                let raw = t.substring(level + 1, t.length()).trim()
+                let raw = _md_trim(t.substring(level + 1, t.length()))
                 out.push(Heading(level: level, text: _md_strip(raw), slug: _md_slug(raw)))
             }
         }

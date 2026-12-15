@@ -1106,6 +1106,11 @@ fun test_markdown_renders_block_structure() {
     assert_true(html.contains("tok-num\">1"))
 }
 
+fun test_markdown_keeps_a_no_break_space_line_in_its_paragraph() {
+    let html = markdown("a\n\u{a0}\nb").render()
+    assert_false(html.contains("<p>a</p>"))
+}
+
 fun test_markdown_renders_inline_marks() {
     let html = markdown(
         "Mix **strong** and *em* and `code` and a [link](/docs) and escaped \\*stars\\*.",
